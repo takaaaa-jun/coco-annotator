@@ -209,6 +209,8 @@ def synchronize(db, data, create_category, source_bindings=None, apply=False, pr
         if plan['missing']:
             raise ValueError('Created categories failed identity verification.')
         targets = [{'id': plan['targetIds'][key], 'name': row['name'], 'aliases': [],
+                    'description': row['description'],
+                    'parentName': plan['targets'][row['parentKey']]['name'] if row.get('parentKey') else '',
                     'managedKey': key} for key, row in sorted(plan['targets'].items())]
         catalog = {'version': data['version'], 'datasetId': data['datasetId'],
                    'sourceCategories': plan['sources'], 'targetCategories': targets,

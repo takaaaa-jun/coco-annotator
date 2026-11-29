@@ -28,6 +28,10 @@
         >
           {{ category.name }} ({{ category.annotations.length }})
         </button>
+        <div v-if="category.metadata && category.metadata.check_annotator && category.metadata.check_annotator.parentName"
+          class="category-parent-note" style="clear: both; padding: 3px 0; font-size: 12px; color: white">
+          上位カテゴリー5：{{ category.metadata.check_annotator.parentName }}
+        </div>
 
         <i
           class="fa fa-gear category-icon"

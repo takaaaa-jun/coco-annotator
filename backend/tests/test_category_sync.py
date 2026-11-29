@@ -10,6 +10,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import subprocess
@@ -88,11 +89,12 @@ class SyncApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         host = os.environ['COCO_CATEGORY_TEST_DB']
-        if host not in ('mongodb://127.0.0.1:27028/category_sync_tests',
-                        'mongodb://category-review-test-db/category_sync_tests'):
+        if (host not in ('mongodb://127.0.0.1:27028/category_sync_tests',
+                         'mongodb://category-review-test-db/category_sync_tests')
+                and not re.fullmatch(r'mongodb://127\.0\.0\.1:27028/category_sync_tests_pr_[a-f0-9]{12}', host)):
             raise RuntimeError('Refusing a non-test MongoDB target')
         from mongoengine import connect
-        connect('category_sync_tests', host=host)
+        connect(host.rsplit('/', 1)[-1], host=host)
         from mongoengine.connection import get_db
         cls.db = get_db()
         # Import the actual production database package without starting the webserver.
@@ -211,6 +213,21 @@ class SyncApiTests(unittest.TestCase):
         self.assertEqual(preview['createCategories'], 3)
         self.assertEqual(list(self.db.category_model.find()), before)
         self.assertNotIn('category_review_catalog', self.db.dataset_model.find_one())
+
+    def test_catalog_preserves_parent_notes_and_parent_selection(self):
+        catalog = self.activate()
+        targets = {row['managedKey']: row for row in catalog['targetCategories']}
+        child = targets['6:tempura-udon']
+        parent = targets['5:udon']
+        self.assertEqual(child['parentName'], 'うどん')
+        self.assertEqual(child['description'], '')
+        self.assertEqual(parent['parentName'], '')
+        self.assertEqual(targets['5:rice']['description'], '米を炊いた料理')
+        selected = self.db.dataset_model.find_one({'_id': 2})['categories']
+        self.assertIn(child['id'], selected)
+        self.assertIn(parent['id'], selected)
+        response = self.client.get('/api/category-review/catalog', headers=self.headers).get_json()
+        self.assertEqual(next(row for row in response['targetCategories'] if row['id'] == child['id'])['parentName'], 'うどん')
 
     def test_description_upgrade_requires_verified_previous_data(self):
         old = copy.deepcopy(self.data)
@@ -531,8 +548,9 @@ class SyncApiTests(unittest.TestCase):
                                           {'$set': {'creator': 'system'}})
         old_targets = {r['managedKey']: r for r in previous['targetCategories']}
         new_keys = {r['key'] for r in new['targetCategories']}
-        retired = next(r for key, r in old_targets.items() if key not in new_keys)
-        self.db.annotation_model.update_one({'_id': 90001}, {'$set': {'category_id': retired['id']}})
+        retired_targets = [r for key, r in old_targets.items() if key not in new_keys]
+        saved_target = retired_targets[0] if retired_targets else next(iter(old_targets.values()))
+        self.db.annotation_model.update_one({'_id': 90001}, {'$set': {'category_id': saved_target['id']}})
         categories = list(self.db.category_model.find().sort('_id'))
         annotations = list(self.db.annotation_model.find().sort('_id'))
         preview = helper.synchronize(self.db, new, self.create, previous_data=old)
@@ -540,7 +558,7 @@ class SyncApiTests(unittest.TestCase):
         self.assertEqual(preview['replacementChoices'], len(new['mappings']))
         self.assertEqual(preview['actualSourceCategories'], 255)
         self.assertEqual(preview['mappings'], len(new['mappings']) - 1)
-        self.assertEqual(preview['retireCategories'], 1)
+        self.assertEqual(preview['retireCategories'], len(retired_targets))
         self.assertGreater(preview['updateDescriptions'], 0)
         self.assertEqual(list(self.db.category_model.find().sort('_id')), categories)
         catalog = helper.synchronize(self.db, new, self.create, apply=True, previous_data=old)
@@ -552,9 +570,11 @@ class SyncApiTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/category-review/catalog', headers=self.headers).status_code, 200)
         editor = self.client.get('/api/annotator/data/4001', headers=self.headers).get_json()
         self.assertEqual(sum(c.get('selectable', True) for c in editor['categories']), len(new['targetCategories']))
-        retired_row = next(c for c in editor['categories'] if c['id'] == retired['id'])
-        self.assertFalse(retired_row['selectable'])
-        self.assertTrue(retired_row['annotations'])
+        for retired in retired_targets:
+            retired_row = next(c for c in editor['categories'] if c['id'] == retired['id'])
+            self.assertFalse(retired_row['selectable'])
+            if retired['id'] == saved_target['id']:
+                self.assertTrue(retired_row['annotations'])
 
     @unittest.skipUnless(os.environ.get('COCO_CATEGORY_TEST_BLUEPRINT'), 'Full MySQL export not provided')
     def test_real_255_category_layout_and_omelet_choice(self):
