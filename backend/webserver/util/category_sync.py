@@ -53,6 +53,13 @@ def validate_blueprint(data):
         source = row['sourceExternalId']
         if source not in sources or source in mapped or row['targetKey'] not in targets:
             raise ValueError('Invalid or ambiguous replacement mapping.')
+        candidates = row.get('candidateTargetKeys', [row['targetKey']])
+        if (not isinstance(candidates, list) or not candidates
+                or any(not isinstance(key, str) or key not in targets for key in candidates)
+                or len(candidates) != len(set(candidates)) or row['targetKey'] not in candidates
+                or ('requiresChoice' in row and type(row['requiresChoice']) is not bool)
+                or (len(candidates) > 1 and row.get('requiresChoice') is not True)):
+            raise ValueError('Invalid explicit replacement choices.')
         mapped.add(source)
     if not sources or not targets or not mapped:
         raise ValueError('Empty categories or mappings.')
@@ -105,10 +112,12 @@ def plan_sync(db, data, source_bindings=None, previous_data=None):
         source_ids[external_id] = actual_id
         external_ids.setdefault(actual_id, []).append(external_id)
     resolved_mappings = []
-    original_mappings = {row['sourceExternalId']: row['targetKey'] for row in data['mappings']}
+    original_mappings = {row['sourceExternalId']: row.get('candidateTargetKeys', [row['targetKey']])
+                         for row in data['mappings']}
     for actual_id, identifiers in sorted(external_ids.items()):
         actual_sources.append({'id': actual_id, 'name': by_id[actual_id]['name'], 'aliases': [], 'externalIds': identifiers})
-        keys = sorted(set(original_mappings[identifier] for identifier in identifiers if identifier in original_mappings))
+        keys = sorted({key for identifier in identifiers if identifier in original_mappings
+                       for key in original_mappings[identifier]})
         if len(identifiers) > 1 and keys and any(identifier not in original_mappings for identifier in identifiers):
             raise ValueError('Merged legacy IDs {} include an unmapped category; define every replacement before syncing.'.format(identifiers))
         if keys:
