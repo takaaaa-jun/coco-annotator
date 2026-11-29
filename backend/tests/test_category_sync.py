@@ -58,6 +58,17 @@ def sign(data):
 
 
 class ValidationTests(unittest.TestCase):
+    def test_explicit_choices_require_selection_and_valid_targets(self):
+        data = blueprint()
+        mapping = data['mappings'][1]
+        mapping.update(candidateTargetKeys=['5:udon', '6:tempura-udon'], requiresChoice=True)
+        helper.validate_blueprint(sign(data))
+        for candidates, requires in [([], True), (['5:udon'] * 2, True),
+                                     (['5:missing'], True), (['5:udon', '6:tempura-udon'], False)]:
+            mapping.update(candidateTargetKeys=candidates, requiresChoice=requires)
+            with self.assertRaises(ValueError):
+                helper.validate_blueprint(sign(data))
+
     def test_valid_blueprint(self):
         sources, targets = helper.validate_blueprint(blueprint())
         self.assertEqual(set(sources), {1, 20, 21, 38})
@@ -228,6 +239,19 @@ class SyncApiTests(unittest.TestCase):
         self.assertIn(parent['id'], selected)
         response = self.client.get('/api/category-review/catalog', headers=self.headers).get_json()
         self.assertEqual(next(row for row in response['targetCategories'] if row['id'] == child['id'])['parentName'], 'うどん')
+
+    def test_one_source_with_explicit_choices_requires_box_selection(self):
+        self.data['mappings'][0].update(candidateTargetKeys=['5:rice', '6:tempura-udon'], requiresChoice=True)
+        sign(self.data)
+        catalog = self.activate()
+        mapping = next(row for row in catalog['mappings'] if row['sourceCategoryId'] == 1)
+        self.assertEqual(len(mapping['candidateTargetCategoryIds']), 2)
+        self.assertTrue(mapping['requiresChoice'])
+        payload = self.payload()
+        self.assertEqual(self.put(payload).status_code, 400)
+        payload['choiceConfirmed'] = True
+        payload['targetCategoryId'] = mapping['candidateTargetCategoryIds'][1]
+        self.assertEqual(self.put(payload).status_code, 200)
 
     def test_description_upgrade_requires_verified_previous_data(self):
         old = copy.deepcopy(self.data)
