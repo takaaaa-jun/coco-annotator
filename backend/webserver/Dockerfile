@@ -11,9 +11,3 @@ CMD ["gunicorn", "-c", "webserver/gunicorn_config.py", "--bind", "0.0.0.0:8000",
 
 FROM base AS workers
 CMD ["celery", "-A", "workers", "worker", "-l", "info"]
-
-FROM base AS development
-ENV FLASK_ENV=development
-ENV DEBUG=true
-EXPOSE 5000
-CMD gunicorn -c webserver/gunicorn_config.py webserver:app --no-sendfile

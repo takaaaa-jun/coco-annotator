@@ -13,4 +13,4 @@ DB接続先は内部ネットワークの`database`、メッセージキュー�
 `Dockerfile`は元プロジェクトのPython依存環境を作るための定義です。
 通常のComposeでは`jsbroks/coco-annotator:python-env`を利用します。
 
-配備とデータ移行は[ルートのREADME](../README.md)と[GATEWAY.md](../GATEWAY.md)を参照してください。
+配備とデータ移行は[ルートのREADME](../README.md)を参照してください。

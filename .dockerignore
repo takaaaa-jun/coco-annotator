@@ -7,3 +7,7 @@ client/node_modules/
 client/dist/
 .maintenance/
 backups/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+client/.env*
