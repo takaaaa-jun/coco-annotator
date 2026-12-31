@@ -1,7 +1,7 @@
-# Contributing to HTML5 Boilerplate
+# Contributing to COCO Annotator
 
-Love [COCO Annotator](/jsbroks/coco-annotator) and want to get involved?
-Thanks! We're actively looking for folks interested in helping out and there 
+Love [COCO Annotator](https://github.com/takaaaa-jun/coco-annotator) and want to get involved?
+Thanks! We're actively looking for folks interested in helping out and there
 are plenty of ways you can help!
 
 Please take a moment to review this document in order to make the contribution
@@ -15,7 +15,7 @@ patches and features.
 
 ## Using the issue tracker
 
-The [issue tracker](/jsbroks/coco-annotator/issues) is
+The [issue tracker](https://github.com/takaaaa-jun/coco-annotator/issues) is
 the preferred channel for [bug reports](#bugs), [features requests](#features)
 and [submitting pull requests](#pull-requests), but please respect the following
 restrictions:
@@ -38,7 +38,7 @@ Guidelines for bug reports:
    reported.
 
 2. **Check if the issue has been fixed** &mdash; try to reproduce it using the
-   latest `master` or development branch in the repository.
+   latest `main` or development branch in the repository.
 
 3. **Isolate the problem** &mdash; ideally create a [reduced test
    case](https://css-tricks.com/reduced-test-cases/) and a live example.
@@ -100,18 +100,18 @@ included in the project:
 
    ```bash
    # Clone your fork of the repo into the current directory
-   git clone https://github.com/<your-username>/html5-boilerplate.git
+   git clone https://github.com/<your-username>/coco-annotator.git
    # Navigate to the newly cloned directory
-   cd html5-boilerplate
+   cd coco-annotator
    # Assign the original repo to a remote called "upstream"
-   git remote add upstream https://github.com/h5bp/html5-boilerplate.git
+   git remote add upstream https://github.com/takaaaa-jun/coco-annotator.git
    ```
 
 2. If you cloned a while ago, get the latest changes from upstream:
 
    ```bash
-   git checkout master
-   git pull upstream master
+   git checkout main
+   git pull upstream main
    ```
 
 3. Create a new topic branch (off the main project development branch) to
@@ -130,7 +130,7 @@ included in the project:
 5. Locally merge (or rebase) the upstream development branch into your topic branch:
 
    ```bash
-   git pull [--rebase] upstream master
+   git pull --rebase upstream main
    ```
 
 6. Push your topic branch up to your fork:
@@ -143,4 +143,4 @@ included in the project:
     with a clear title and description.
 
 **IMPORTANT**: By submitting a patch, you agree to allow the project
-owners to license your work under the terms of the [MIT License](LICENSE.txt).
+owners to license your work under the terms of the [MIT License](../LICENSE.md).

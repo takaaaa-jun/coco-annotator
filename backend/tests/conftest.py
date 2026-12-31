@@ -1,8 +1,9 @@
 import pytest
-from webserver import app
 
 
 @pytest.fixture
 def client():
-    test_client = app.test_client()
-    return test_client
+    # Standalone tests do not need a running Flask application.
+    from webserver import app
+
+    return app.test_client()

@@ -1,7 +1,83 @@
 name: coco-annotator
 
-# check_annotatorと同じく、共通設定と本番設定を標準で読み込む。
-include:
-  - path:
-      - docker-compose.base.yaml
-      - docker-compose.prod.yaml
+services:
+  backend:
+    image: coco-annotator-backend:${IMAGE_TAG:-production}
+    build:
+      context: .
+      dockerfile: backend/webserver/Dockerfile
+      target: production
+    restart: unless-stopped
+    expose: ["8000"]
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
+      SESSION_COOKIE_PATH: /coco-annotator/
+      FILE_WATCHER: "true"
+      CATEGORY_REVIEW_CATALOG: ${CATEGORY_REVIEW_CATALOG:-}
+      CATEGORY_REVIEW_DATASET_ID: ${CATEGORY_REVIEW_DATASET_ID:-}
+      CATEGORY_PUBLISH_TOKEN: ${CATEGORY_PUBLISH_TOKEN:-}
+    volumes:
+      - ${DATASETS_SOURCE:-./datasets}:/datasets
+      - ./models:/models:${MODELS_ACCESS:-rw}
+    depends_on: [database, messageq, workers]
+    networks:
+      app-network: {}
+      shared-gateway-net:
+        aliases: [coco-annotator-backend, local-coco-api]
+
+  frontend:
+    image: coco-annotator-frontend:${IMAGE_TAG:-production}
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+      target: production
+    restart: unless-stopped
+    expose: ["80"]
+    depends_on: [backend]
+    networks:
+      app-network: {}
+      shared-gateway-net:
+        aliases: [coco-annotator-frontend, local-coco-ui]
+
+  workers:
+    image: coco-annotator-workers:${WORKER_TAG:-latest}
+    build:
+      context: .
+      dockerfile: backend/webserver/Dockerfile
+      target: workers
+    restart: unless-stopped
+    command: ${WORKER_COMMAND:-celery -A workers worker -l info}
+    volumes:
+      - ${DATASETS_SOURCE:-./datasets}:/datasets
+    depends_on: [database, messageq]
+    networks: [app-network]
+
+  database:
+    image: mongo:4.0
+    restart: unless-stopped
+    volumes: [mongodb_data:/data/db]
+    networks: [app-network]
+
+  messageq:
+    image: rabbitmq:3.7.0
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+    networks: [app-network]
+
+networks:
+  app-network:
+    driver: bridge
+    internal: ${INTERNAL_NETWORK:-false}
+  shared-gateway-net:
+    external: true
+    name: ${GATEWAY_NETWORK:-shared-gateway-net}
+
+volumes:
+  mongodb_data:
+    name: ${MONGODB_VOLUME:-coco-annotator_mongodb_data}
+    external: ${EXTERNAL_MONGODB:-false}
+  images:
+    external: true
+    name: annotator-replica_images

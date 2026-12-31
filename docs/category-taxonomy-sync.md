@@ -44,7 +44,7 @@ CATEGORY_REVIEW_CATALOG=
 同期時はアノテーションを変更せず、確認画面からの1件単位の置換だけを行う。
 未対応214件の置換、矩形以外のアノテーションの置換は行わない。
 
-詳しいサーバーコマンドはcheck_annotatorの`docs/COCO同期修復.md`を参照。
+詳しいサーバーコマンドはcheck_annotatorの`docs/カテゴリ/COCO同期修復.md`を参照。
 
 ## テスト
 

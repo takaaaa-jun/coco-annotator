@@ -14,6 +14,7 @@ from .tasks import api as ns_tasks
 from .undo import api as ns_undo
 from .info import api as ns_info
 from .category_review import api as ns_category_review
+from . import category_publish_api  # register management endpoint
 
 from config import Config
 
